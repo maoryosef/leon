@@ -29,6 +29,12 @@
       "mode": "view"
     },
     {
+      "name": "find-leon",
+      "title": "Find Leon",
+      "description": "Make Leon grow and flash for a moment, so you can spot him on the screen.",
+      "mode": "no-view"
+    },
+    {
       "name": "toggle-keep-awake",
       "title": "Toggle Keep Mac Awake",
       "description": "Turn Leon's keep-awake mode on or off.",

@@ -131,6 +131,9 @@ struct ApiRoutes {
             )
             onMain { model.apply(raised: [alert], cleared: [], bindings: model.agents) }
             return .ok(["id": alert.id])
+        case "POST /find":
+            onMain { model.find() }
+            return .ok()
         case "POST /alerts/clear":
             onMain { model.alerts = [] }
             return .ok()

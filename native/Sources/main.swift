@@ -50,6 +50,8 @@ final class AvatarModel: ObservableObject {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(focus), forKey: "focus") }
     }
     @Published private(set) var working = 0
+    @Published private(set) var finding = false
+    private var findId = UUID()
     var onOpenCleanup: (() -> Void)?
     var onShowFocus: (() -> Void)?
     var onDrag: ((_ translation: CGSize, _ ended: Bool) -> Void)?
@@ -122,6 +124,22 @@ final class AvatarModel: ObservableObject {
             NSWorkspace.shared.open(url)
         }
         dismiss(alert)
+    }
+
+    func find() {
+        let id = UUID()
+        findId = id
+        withAnimation(.spring(duration: 0.4, bounce: 0.4)) {
+            finding = true
+            note = "Hey yo Larry!!!"
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            guard let self, self.findId == id else { return }
+            withAnimation(.spring(duration: 0.4)) {
+                self.finding = false
+                self.note = nil
+            }
+        }
     }
 
     func showSummary() {
@@ -201,8 +219,17 @@ struct Face: View {
         needsYou ? 1.04 + 0.04 * sin(date.timeIntervalSinceReferenceDate * .pi / 0.7) : 1
     }
 
+    private func flash(at date: Date) -> Double {
+        model.finding ? 0.5 + 0.5 * sin(date.timeIntervalSinceReferenceDate * 6 * .pi) : 0
+    }
+
+    /// Grows away from the screen corner, so the whole face stays on screen.
+    private var growAnchor: UnitPoint {
+        UnitPoint(x: model.anchor.horizontal == .leading ? 0 : 1, y: model.anchor.vertical == .top ? 0 : 1)
+    }
+
     var body: some View {
-        TimelineView(.animation(paused: !needsYou)) { context in
+        TimelineView(.animation(paused: !needsYou && !model.finding)) { context in
             Image(nsImage: Self.image)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
@@ -225,8 +252,15 @@ struct Face: View {
                             .padding(model.minimized ? -3 : -5)
                     }
                 }
+                .overlay {
+                    if model.finding {
+                        Circle().stroke(Color.yellow, lineWidth: 5).opacity(flash(at: context.date))
+                            .shadow(color: .yellow, radius: 8)
+                    }
+                }
                 .scaleEffect(pulse(at: context.date))
         }
+            .scaleEffect(model.finding ? 150 / size : 1, anchor: growAnchor)
             .shadow(color: .black.opacity(0.35), radius: 5, y: 2)
             .overlay(alignment: .topTrailing) { badge }
             .overlay(alignment: .bottomLeading) { awakeIndicator }
@@ -367,10 +401,19 @@ struct AvatarView: View {
 
     var body: some View {
         ZStack(alignment: model.anchor) {
-            if !model.minimized {
+            if !model.minimized || model.finding {
                 VStack(alignment: model.anchor.horizontal, spacing: 8) {
                     ForEach(model.alerts) { Bubble(alert: $0, model: model) }
-                    if let note = model.note {
+                    if let note = model.note, model.finding {
+                        Text(note)
+                            .font(.system(size: 30, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 12)
+                            .background(Color.yellow, in: RoundedRectangle(cornerRadius: 16))
+                            .shadow(color: .yellow.opacity(0.8), radius: 12)
+                            .transition(.scale.combined(with: .opacity))
+                    } else if let note = model.note {
                         Text(note)
                             .font(.callout)
                             .padding(10)
@@ -379,7 +422,7 @@ struct AvatarView: View {
                             .transition(.opacity)
                     }
                 }
-                .padding(model.anchor.vertical == .top ? .top : .bottom, model.faceSize + 8)
+                .padding(model.anchor.vertical == .top ? .top : .bottom, (model.finding ? 150 : model.faceSize) + 8)
             }
             Face(model: model)
         }
