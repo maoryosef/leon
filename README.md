@@ -259,6 +259,12 @@ while an agent waits on you.
 
 - Click Leon for a summary. Hover and press **–** to minimize him.
 - Right-click Leon to restore, clear alerts, or quit. He has no Dock icon.
+- The to-do list under Leon shows the current task with its sub-items, then
+  the next ones. Drag a row up or down to reorder it, right to make it a
+  sub-item, or left to take it out. Click a waiting task to see its
+  sub-items. Double-click to rename. Right-click to delete. The list is saved
+  on this Mac. It scrolls when messages need the room, and hides when you
+  minimize Leon.
 - Right-click **Keep Mac awake** to keep the screen on and the Mac awake,
   like `caffeinate -d`.
   A coffee cup on Leon shows it is on. Click the cup to turn it off. It turns
@@ -342,6 +348,7 @@ A Raycast extension in `raycast/` shows Leon's tasks and runs his actions.
 | Command | What it does |
 |---|---|
 | Leon Tasks | Agents that need you, failed, finished, or are working. Open one in Superset, dismiss it, or clear all. Also toggles keep-awake, lid-closed awake, and minimize. |
+| Leon To-Dos | The list under Leon. Type to add or search. Enter ticks, ⌘S opens a task's sub-items, ⌥⌘↑ and ⌥⌘↓ reorder, ⌃X deletes. To open it with Hyper + T, set that hotkey in Raycast settings. |
 | Open Superset Workspace | Every open workspace, worktrees and project checkouts, newest activity first. Shows agent state, folder, and the worktree's PR state (purple when merged, so it is safe to tear down). ⌘O opens the PR. Enter jumps to it in Superset. ⌘F shows it in Finder. ⌘⇧⌫ exits and deletes a worktree, with the same confirmation as Clean Up. |
 | Clean Up Workspaces | The same exit-and-delete flow as the avatar window. Enter selects a worktree, ⌘⇧F a whole folder, ⌘⇧P a whole project, ⌘⇧⌫ deletes. |
 | Find Leon | Leon grows, flashes yellow and says "Hey yo Larry!!!" for 2.5 seconds, so you can spot him. |

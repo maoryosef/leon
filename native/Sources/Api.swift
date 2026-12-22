@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import SwiftUI
 
 struct ApiRequest {
     let method: String
@@ -114,6 +115,7 @@ struct ApiRoutes {
             }
             return found ? .ok() : .error(404, "no such alert")
         }
+        if path.first == "todos" { return todos(request) }
         switch "\(request.method) /\(path.joined(separator: "/"))" {
         case "GET /state":
             return .ok(onMain { state() })
@@ -168,6 +170,41 @@ struct ApiRoutes {
         default:
             return .error(404, "unknown route")
         }
+    }
+
+    /// Every route answers with the whole list after the change.
+    private func todos(_ request: ApiRequest) -> ApiResponse {
+        let body = request.body, path = Array(request.path.dropFirst())
+        return onMain {
+            var todos = model.todos
+            switch (request.method, path.count, path.last) {
+            case ("GET", 0, _):
+                break
+            case ("POST", 0, _):
+                guard todos.add(body["text"] as? String ?? "", to: body["parent"] as? String) else {
+                    return .error(400, "text is required, and parent must be a top-level to-do")
+                }
+            case ("POST", 1, "clear"):
+                todos.removeAll(where: \.done)
+            case ("POST", 2, let action):
+                guard todos.lookup(path[0]) != nil else { return .error(404, "no such to-do") }
+                switch action {
+                case "tick": todos.update(path[0]) { $0.done = body["done"] as? Bool ?? true }
+                case "up": todos.step(path[0], by: -1)
+                case "down": todos.step(path[0], by: 1)
+                case "delete": todos.remove(path[0])
+                default: return .error(404, "unknown route")
+                }
+            default:
+                return .error(404, "unknown route")
+            }
+            if todos != model.todos { withAnimation(.spring(duration: 0.25)) { model.todos = todos } }
+            return .ok(todos.map(describe))
+        }
+    }
+
+    private func describe(_ todo: Todo) -> [String: Any] {
+        ["id": todo.id, "text": todo.text, "done": todo.done, "items": todo.items.map(describe)]
     }
 
     private static let openWorkspacesQuery = """

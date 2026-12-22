@@ -48,8 +48,8 @@ enum FocusStatus: Equatable {
 }
 
 extension AvatarModel {
-    static func savedFocus() -> [FocusItem] {
-        UserDefaults.standard.data(forKey: "focus").flatMap { try? JSONDecoder().decode([FocusItem].self, from: $0) } ?? []
+    static func saved<Item: Decodable>(_ key: String) -> [Item] {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
     }
 
     func status(of workspaceId: String) -> FocusStatus {

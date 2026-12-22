@@ -46,14 +46,18 @@ final class AvatarModel: ObservableObject {
     @Published var agents: [AgentBinding] = []
     @Published var remoteWorkspaces: [FocusItem] = []
     @Published var merged: Set<String> = []
-    @Published var focus = AvatarModel.savedFocus() {
+    @Published var focus: [FocusItem] = AvatarModel.saved("focus") {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(focus), forKey: "focus") }
+    }
+    @Published var todos: [Todo] = AvatarModel.saved("todos") {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(todos), forKey: "todos") }
     }
     @Published private(set) var working = 0
     @Published private(set) var finding = false
     private var findId = UUID()
     var onOpenCleanup: (() -> Void)?
     var onShowFocus: (() -> Void)?
+    var onType: (() -> Void)?
     var onDrag: ((_ translation: CGSize, _ ended: Bool) -> Void)?
     var onHitRegionsChange: (() -> Void)?
     var hitRegions: [String: CGRect] = [:] {
@@ -177,6 +181,7 @@ struct Bubble: View {
         .padding(.leading, 18)
         .padding(.trailing, 24)
         .frame(width: 300, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .overlay(alignment: .leading) {
             Capsule().fill(alert.kind.color).frame(width: 4).padding(.vertical, 10).padding(.leading, 7)
@@ -403,6 +408,7 @@ struct AvatarView: View {
         ZStack(alignment: model.anchor) {
             if !model.minimized || model.finding {
                 VStack(alignment: model.anchor.horizontal, spacing: 8) {
+                    if !model.minimized, model.anchor.vertical == .top { TodoWindow(model: model) }
                     ForEach(model.alerts) { Bubble(alert: $0, model: model) }
                     if let note = model.note, model.finding {
                         Text(note)
@@ -421,13 +427,14 @@ struct AvatarView: View {
                             .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
                             .transition(.opacity)
                     }
+                    if !model.minimized, model.anchor.vertical == .bottom { TodoWindow(model: model) }
                 }
                 .padding(model.anchor.vertical == .top ? .top : .bottom, (model.finding ? 150 : model.faceSize) + 8)
             }
             Face(model: model)
         }
         .padding(AvatarModel.padding)
-        .fixedSize()
+        .fixedSize(horizontal: true, vertical: false)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: model.anchor)
     }
 }
@@ -465,6 +472,28 @@ final class Poller {
     }
 }
 
+final class AvatarPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, contentView?.hitTest(event.locationInWindow)?.needsPanelToBecomeKey != true {
+            makeFirstResponder(nil)
+        }
+        super.sendEvent(event)
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        makeFirstResponder(nil)
+    }
+}
+
+/// Only a click on a to-do text field takes the keyboard. SwiftUI's own answer
+/// is true, so any click on Leon would take it from the app in use.
+final class AvatarHost: NSHostingView<AvatarView> {
+    override var needsPanelToBecomeKey: Bool { false }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = AvatarModel()
     private let poller = Poller()
@@ -476,13 +505,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var focusDock: FocusDock?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        panel = NSPanel(
+        panel = AvatarPanel(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
         panel.isFloatingPanel = true
+        panel.becomesKeyOnlyIfNeeded = true
         panel.level = .statusBar
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
@@ -491,7 +521,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.hasShadow = false
         panel.acceptsMouseMovedEvents = true
 
-        let hosting = NSHostingView(rootView: AvatarView(model: model))
+        let hosting = AvatarHost(rootView: AvatarView(model: model))
         hosting.sizingOptions = []
         panel.contentView = hosting
         place()
@@ -500,6 +530,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onOpenCleanup = { [weak self] in self?.openCleanup() }
         focusDock = FocusDock(model: model) { [weak self] in self?.panel.screen ?? NSScreen.screens.first }
         model.onShowFocus = { [weak self] in self?.focusDock?.visible = true }
+        model.onType = { [weak self] in self?.panel.makeKey() }
         model.onDrag = { [weak self] in self?.drag(translation: $0, ended: $1) }
         api = ApiServer(handle: ApiRoutes(model: model, cleanup: cleanup).handle)
         api?.start()
@@ -644,6 +675,7 @@ extension View {
 if CommandLine.arguments.contains("--self-test") {
     trackerSelfTest()
     focusSelfTest()
+    todoSelfTest()
     let laptop = CGRect(x: 0, y: 0, width: 1700, height: 1000)
     let monitor = CGRect(x: -3400, y: 0, width: 3400, height: 1400)
     let corner = laptop.spot(of: CGPoint(x: 1750, y: -20))

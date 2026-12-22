@@ -30,6 +30,13 @@ export interface LeonState {
   minimized: boolean;
 }
 
+export interface Todo {
+  id: string;
+  text: string;
+  done: boolean;
+  items: Todo[];
+}
+
 export interface Worktree {
   id: string;
   name: string;
