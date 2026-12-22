@@ -6,7 +6,7 @@
     {
       "name": "leon",
       "source": "./plugin",
-      "description": "Lets Claude add to-dos to Leon and read his list."
+      "description": "Lets Claude add to-dos to Leon, mark them done, and read his list."
     }
   ]
 }

@@ -282,8 +282,8 @@ while an agent waits on you.
 
 #### To-dos from an agent
 
-The `leon-todos` skill lets a coding agent add to the list when you ask, for
-example "add a to-do to Leon to renew the certificate".
+The `leon-todos` skill lets a coding agent add to the list and mark to-dos as
+done when you ask, for example "add a to-do to Leon to renew the certificate".
 
 In Claude Code, install it as a plugin:
 
@@ -311,6 +311,7 @@ ln -s "$PWD/plugin/skills/leon-todos/scripts/leon-todo" ~/.local/bin/
 ```sh
 leon-todo add "Prepare the demo" "Pick two stories" "Record a video"
 leon-todo add --under <id> "Book the room"
+leon-todo done <id>
 leon-todo list
 ```
 

@@ -1,6 +1,6 @@
 {
   "name": "leon",
-  "description": "Lets Claude add to-dos to Leon, the floating avatar on your Mac, and read his list.",
+  "description": "Lets Claude add to-dos to Leon, the floating avatar on your Mac, mark them done, and read his list.",
   "author": { "name": "Maor Yosef" },
   "repository": "https://github.com/maoryosef/leon"
 }

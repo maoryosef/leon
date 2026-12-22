@@ -6,6 +6,7 @@ usage() {
 Usage:
   leon-todo add <to-do> [sub-item...]
   leon-todo add --under <id> <sub-item...>
+  leon-todo done <id>
   leon-todo list
 Put -- before a text that starts with a dash.
 TEXT
@@ -13,14 +14,16 @@ TEXT
 }
 
 not_running() {
-  echo "Leon is not running on this Mac, or this shell cannot reach 127.0.0.1. Nothing was added." >&2
+  echo "Leon is not running on this Mac, or this shell cannot reach 127.0.0.1. Nothing was changed." >&2
   exit 1
 }
 
 todos() {
+  route=$1
+  shift
   curl -s --max-time 5 -w '\n%{http_code}' "$@" \
     -H "Authorization: Bearer $(jq -r .token "$connection")" -H "Content-Type: application/json" \
-    "http://127.0.0.1:$(jq -r .port "$connection")/todos"
+    "http://127.0.0.1:$(jq -r .port "$connection")/todos$route"
 }
 
 answer() {
@@ -32,15 +35,15 @@ answer() {
 
 add() {
   json=$(jq -n --arg text "$1" --arg parent "$2" '{text: $text} + if $parent == "" then {} else {parent: $parent} end')
-  response=$(todos --data-binary "$json") || not_running
+  response=$(todos "" --data-binary "$json") || not_running
   answer "$response"
 }
 
 show() {
   printf '%s' "$body" | jq -r --arg id "$1" '
     def box: if .done then "[x] " else "[ ] " end;
-    .[] | select($id == "" or .id == $id)
-    | "\(box)\(.text) (\(.id))", (.items[] | "  \(box)\(.text)")'
+    .[] | select($id == "" or .id == $id or any(.items[]; .id == $id))
+    | "\(box)\(.text) (\(.id))", (.items[] | "  \(box)\(.text) (\(.id))")'
 }
 
 command=$1
@@ -49,7 +52,7 @@ case $command in
   list)
     [ $# -eq 0 ] || usage
     [ -r "$connection" ] || not_running
-    response=$(todos) || not_running
+    response=$(todos "") || not_running
     answer "$response"
     show ""
     ;;
@@ -72,6 +75,13 @@ case $command in
       [ -n "$parent" ] || parent=$(printf '%s' "$body" | jq -r '.[-1].id')
     done
     show "$parent"
+    ;;
+  done)
+    [ $# -eq 1 ] && [ -n "$1" ] || usage
+    [ -r "$connection" ] || not_running
+    response=$(todos "/$(jq -rn --arg id "$1" '$id | @uri')/tick" --data '{"done": true}') || not_running
+    answer "$response"
+    show "$1"
     ;;
   *) usage ;;
 esac
