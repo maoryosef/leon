@@ -1,4 +1,4 @@
-import { Action, ActionPanel, Color, Icon, List } from "@raycast/api";
+import { Action, ActionPanel, Color, Form, Icon, List, useNavigation } from "@raycast/api";
 import { showFailureToast, usePromise } from "@raycast/utils";
 import { useEffect, useState } from "react";
 import { leon, LeonNotRunning, Todo } from "./leon";
@@ -53,6 +53,12 @@ export default function Todos({ parentId }: { parentId?: string }) {
                 onPop={revalidate}
               />
             )}
+            <Action.Push
+              title="Rename"
+              icon={Icon.Pencil}
+              shortcut={{ modifiers: ["cmd"], key: "e" }}
+              target={<Rename text={todo.text} onRename={(text) => act(`/todos/${todo.id}/rename`, { text })} />}
+            />
             <Action
               title="Move Up"
               icon={Icon.ArrowUp}
@@ -128,5 +134,28 @@ export default function Todos({ parentId }: { parentId?: string }) {
         description={`Type a ${parentId ? "sub-item" : "task"} and press Return.`}
       />
     </List>
+  );
+}
+
+function Rename({ text, onRename }: { text: string; onRename: (text: string) => Promise<void> }) {
+  const { pop } = useNavigation();
+  return (
+    <Form
+      navigationTitle="Rename"
+      actions={
+        <ActionPanel>
+          <Action.SubmitForm
+            title="Rename"
+            icon={Icon.Pencil}
+            onSubmit={async (values: { text: string }) => {
+              await onRename(values.text);
+              pop();
+            }}
+          />
+        </ActionPanel>
+      }
+    >
+      <Form.TextField id="text" title="Name" defaultValue={text} />
+    </Form>
   );
 }

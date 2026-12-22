@@ -192,6 +192,10 @@ struct ApiRoutes {
                 case "tick": todos.update(path[0]) { $0.done = body["done"] as? Bool ?? true }
                 case "up": todos.step(path[0], by: -1)
                 case "down": todos.step(path[0], by: 1)
+                case "rename":
+                    guard todos.rename(path[0], to: body["text"] as? String ?? "") else {
+                        return .error(400, "text is required")
+                    }
                 case "delete": todos.remove(path[0])
                 default: return .error(404, "unknown route")
                 }

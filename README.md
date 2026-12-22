@@ -348,7 +348,7 @@ A Raycast extension in `raycast/` shows Leon's tasks and runs his actions.
 | Command | What it does |
 |---|---|
 | Leon Tasks | Agents that need you, failed, finished, or are working. Open one in Superset, dismiss it, or clear all. Also toggles keep-awake, lid-closed awake, and minimize. |
-| Leon To-Dos | The list under Leon. Type to add or search. Enter ticks, ⌘S opens a task's sub-items, ⌥⌘↑ and ⌥⌘↓ reorder, ⌃X deletes. To open it with Hyper + T, set that hotkey in Raycast settings. |
+| Leon To-Dos | The list under Leon. Type to add or search. Enter ticks, ⌘S opens a task's sub-items, ⌘E renames, ⌥⌘↑ and ⌥⌘↓ reorder, ⌃X deletes. To open it with Hyper + T, set that hotkey in Raycast settings. |
 | Open Superset Workspace | Every open workspace, worktrees and project checkouts, newest activity first. Shows agent state, folder, and the worktree's PR state (purple when merged, so it is safe to tear down). ⌘O opens the PR. Enter jumps to it in Superset. ⌘F shows it in Finder. ⌘⇧⌫ exits and deletes a worktree, with the same confirmation as Clean Up. |
 | Clean Up Workspaces | The same exit-and-delete flow as the avatar window. Enter selects a worktree, ⌘⇧F a whole folder, ⌘⇧P a whole project, ⌘⇧⌫ deletes. |
 | Find Leon | Leon grows, flashes yellow and says "Hey yo Larry!!!" for 2.5 seconds, so you can spot him. |

@@ -19,7 +19,7 @@
     {
       "name": "todos",
       "title": "Leon To-Dos",
-      "description": "Add, tick, reorder and delete the to-dos and sub-items on Leon's list.",
+      "description": "Add, tick, rename, reorder and delete the to-dos and sub-items on Leon's list.",
       "mode": "view"
     },
     {

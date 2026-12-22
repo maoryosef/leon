@@ -177,12 +177,13 @@ struct TodoRow: View {
                 }
                 TodoCheck(todo: todo, model: model)
                 if renaming {
-                    TodoField(prompt: "To-do", text: todo.text, model: model, commit: rename) { renaming = false }
+                    TodoField(prompt: "To-do", text: todo.text, model: model, commit: { model.todos.rename(todo.id, to: $0) }) { renaming = false }
                 } else {
                     Text(todo.text)
                         .strikethrough(todo.done)
                         .foregroundStyle(todo.done ? .secondary : .primary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .help("Double-click to rename")
                 }
                 Spacer(minLength: 0)
                 if !todo.items.isEmpty { count }
@@ -249,11 +250,6 @@ struct TodoRow: View {
         .padding(.leading, isCurrent ? 26 : 39)
         .padding(.trailing, 22)
         .accessibilityHidden(true)
-    }
-
-    private func rename(_ text: String) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !text.isEmpty { model.todos.update(todo.id) { $0.text = text } }
     }
 }
 

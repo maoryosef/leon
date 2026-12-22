@@ -49,6 +49,12 @@ extension [Todo] {
         return false
     }
 
+    /// False when the text is blank, and the old name stays.
+    @discardableResult mutating func rename(_ id: String, to text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !text.isEmpty && update(id) { $0.text = text }
+    }
+
     mutating func remove(_ id: String) {
         removeAll { $0.id == id }
         for index in indices { self[index].items.removeAll { $0.id == id } }
@@ -124,6 +130,11 @@ func todoSelfTest() {
     precondition(outline(todos) == "ship -review -migrate demo passport", "a sub-item moves past a ticked one")
     todos.remove(id("review", todos))
     precondition(outline(todos) == "ship -migrate demo passport", "a sub-item can be deleted")
+
+    var renamed = todos
+    precondition(renamed.rename(id("migrate", renamed), to: " move data "), "a sub-item can be renamed")
+    precondition(!renamed.rename(id("demo", renamed), to: "  "), "a blank name is refused")
+    precondition(outline(renamed) == "ship -move data demo passport", "and the old name stays")
 
     func dropped(_ text: String, below: String?, nested: Bool, open: Set<String> = []) -> String {
         var copy = todos
