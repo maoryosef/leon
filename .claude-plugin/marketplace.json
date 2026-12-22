@@ -1,0 +1,12 @@
+{
+  "name": "leon",
+  "description": "Claude Code plugin for Leon, the floating avatar on your Mac.",
+  "owner": { "name": "Maor Yosef" },
+  "plugins": [
+    {
+      "name": "leon",
+      "source": "./plugin",
+      "description": "Lets Claude add to-dos to Leon and read his list."
+    }
+  ]
+}

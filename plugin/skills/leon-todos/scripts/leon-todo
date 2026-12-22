@@ -1,0 +1,77 @@
+#!/bin/sh
+connection="$HOME/.leon/avatar-api.json"
+
+usage() {
+  cat >&2 <<'TEXT'
+Usage:
+  leon-todo add <to-do> [sub-item...]
+  leon-todo add --under <id> <sub-item...>
+  leon-todo list
+Put -- before a text that starts with a dash.
+TEXT
+  exit 2
+}
+
+not_running() {
+  echo "Leon is not running on this Mac, or this shell cannot reach 127.0.0.1. Nothing was added." >&2
+  exit 1
+}
+
+todos() {
+  curl -s --max-time 5 -w '\n%{http_code}' "$@" \
+    -H "Authorization: Bearer $(jq -r .token "$connection")" -H "Content-Type: application/json" \
+    "http://127.0.0.1:$(jq -r .port "$connection")/todos"
+}
+
+answer() {
+  body=${1%?200}
+  [ "$body" != "$1" ] && return
+  echo "Leon refused: $(printf '%s' "${1%????}" | jq -r .error)" >&2
+  exit 1
+}
+
+add() {
+  json=$(jq -n --arg text "$1" --arg parent "$2" '{text: $text} + if $parent == "" then {} else {parent: $parent} end')
+  response=$(todos --data-binary "$json") || not_running
+  answer "$response"
+}
+
+show() {
+  printf '%s' "$body" | jq -r --arg id "$1" '
+    def box: if .done then "[x] " else "[ ] " end;
+    .[] | select($id == "" or .id == $id)
+    | "\(box)\(.text) (\(.id))", (.items[] | "  \(box)\(.text)")'
+}
+
+command=$1
+[ $# -gt 0 ] && shift
+case $command in
+  list)
+    [ $# -eq 0 ] || usage
+    [ -r "$connection" ] || not_running
+    response=$(todos) || not_running
+    answer "$response"
+    show ""
+    ;;
+  add)
+    parent=
+    case $1 in
+      --under) parent=$2; [ -n "$parent" ] || usage; shift 2 ;;
+    esac
+    case $1 in
+      --) shift ;;
+      -*) usage ;;
+    esac
+    [ $# -gt 0 ] || usage
+    for text; do
+      case $text in *[![:space:]]*) ;; *) usage ;; esac
+    done
+    [ -r "$connection" ] || not_running
+    for text; do
+      add "$text" "$parent"
+      [ -n "$parent" ] || parent=$(printf '%s' "$body" | jq -r '.[-1].id')
+    done
+    show "$parent"
+    ;;
+  *) usage ;;
+esac

@@ -280,6 +280,35 @@ while an agent waits on you.
   from `~/.claude/projects`. That DB is internal to Superset, so a Superset
   update can break it.
 
+#### To-dos from an agent
+
+The `leon-todos` skill lets a coding agent add to the list when you ask, for
+example "add a to-do to Leon to renew the certificate".
+
+In Claude Code, install it as a plugin:
+
+```sh
+claude plugin marketplace add maoryosef/leon
+claude plugin install leon@leon
+```
+
+For Codex, link the skill from the repo root:
+
+```sh
+mkdir -p ~/.agents/skills
+ln -s "$PWD/plugin/skills/leon-todos" ~/.agents/skills/
+```
+
+The skill runs `plugin/skills/leon-todos/scripts/leon-todo`, which you can
+also run yourself. It needs `curl` and `jq`, both part of macOS 15, and a
+running Leon:
+
+```sh
+leon-todo add "Prepare the demo" "Pick two stories" "Record a video"
+leon-todo add --under <id> "Book the room"
+leon-todo list
+```
+
 #### Alerts from the shell (`blip`)
 
 Wrap a long command in `blip` and Leon pops a bubble when it ends:
