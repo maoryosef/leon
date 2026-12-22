@@ -163,6 +163,7 @@ struct TodoRow: View {
     @State private var renaming = false
 
     private var todo: Todo { line.todo }
+    private var doneCount: Int { todo.items.filter(\.done).count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -219,7 +220,7 @@ struct TodoRow: View {
     }
 
     @ViewBuilder private var count: some View {
-        let text = Text("\(todo.items.filter(\.done).count)/\(todo.items.count)")
+        let text = Text("\(doneCount)/\(todo.items.count)")
         Group {
             if isCurrent {
                 text
@@ -241,10 +242,10 @@ struct TodoRow: View {
     }
 
     private var bar: some View {
-        HStack(spacing: 3) {
-            ForEach(todo.items) { item in
-                Capsule().fill(item.done ? AnyShapeStyle(.blue) : AnyShapeStyle(.primary.opacity(0.13)))
-            }
+        GeometryReader { track in
+            Capsule().fill(.primary.opacity(0.13))
+            Capsule().fill(.blue)
+                .frame(width: track.size.width * CGFloat(doneCount) / CGFloat(todo.items.count))
         }
         .frame(height: isCurrent ? 4 : 3)
         .padding(.leading, isCurrent ? 26 : 39)
