@@ -299,9 +299,14 @@ mkdir -p ~/.agents/skills
 ln -s "$PWD/plugin/skills/leon-todos" ~/.agents/skills/
 ```
 
-The skill runs `plugin/skills/leon-todos/scripts/leon-todo`, which you can
-also run yourself. It needs `curl` and `jq`, both part of macOS 15, and a
-running Leon:
+The skill runs its own `leon-todo` script. It needs `curl` and `jq`, both part
+of macOS 15, and a running Leon. To use the command in your terminal too, link
+it from the repo root into a folder on your `PATH`:
+
+```sh
+mkdir -p ~/.local/bin
+ln -s "$PWD/plugin/skills/leon-todos/scripts/leon-todo" ~/.local/bin/
+```
 
 ```sh
 leon-todo add "Prepare the demo" "Pick two stories" "Record a video"
