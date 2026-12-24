@@ -58,6 +58,10 @@ struct TodoWindow: View {
             .font(.callout)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
+            if !model.todos.isEmpty {
+                Divider()
+                TodoProgress(progress: model.todos.progress)
+            }
         }
         .frame(width: 300)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
@@ -163,7 +167,6 @@ struct TodoRow: View {
     @State private var renaming = false
 
     private var todo: Todo { line.todo }
-    private var doneCount: Int { todo.items.filter(\.done).count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -220,7 +223,7 @@ struct TodoRow: View {
     }
 
     @ViewBuilder private var count: some View {
-        let text = Text("\(doneCount)/\(todo.items.count)")
+        let text = Text("\(todo.doneItems)/\(todo.items.count)")
         Group {
             if isCurrent {
                 text
@@ -245,12 +248,39 @@ struct TodoRow: View {
         GeometryReader { track in
             Capsule().fill(.primary.opacity(0.13))
             Capsule().fill(.blue)
-                .frame(width: track.size.width * CGFloat(doneCount) / CGFloat(todo.items.count))
+                .frame(width: track.size.width * CGFloat(todo.doneItems) / CGFloat(todo.items.count))
         }
         .frame(height: isCurrent ? 4 : 3)
         .padding(.leading, isCurrent ? 26 : 39)
         .padding(.trailing, 22)
         .accessibilityHidden(true)
+    }
+}
+
+struct TodoProgress: View {
+    let progress: (done: Int, total: Int)
+
+    var body: some View {
+        let share = Double(progress.done) / Double(progress.total)
+        HStack(spacing: 9) {
+            ZStack {
+                Circle().stroke(.primary.opacity(0.13), lineWidth: 3)
+                Circle().trim(from: 0, to: share)
+                    .stroke(.blue, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .frame(width: 17, height: 17)
+            .padding(1.5)
+            .accessibilityHidden(true)
+            Text(share, format: .percent.precision(.fractionLength(0))).fontWeight(.semibold)
+            Text("\(progress.done) of \(progress.total) done").foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+        .font(.callout)
+        .monospacedDigit()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
     }
 }
 

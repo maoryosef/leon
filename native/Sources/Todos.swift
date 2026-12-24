@@ -5,6 +5,8 @@ struct Todo: Codable, Identifiable, Equatable {
     var text: String
     var done = false
     var items: [Todo] = []
+
+    var doneItems: Int { items.filter(\.done).count }
 }
 
 struct TodoLine: Identifiable, Equatable {
@@ -15,6 +17,14 @@ struct TodoLine: Identifiable, Equatable {
 
 extension [Todo] {
     var current: Todo? { first { !$0.done } }
+
+    /// A to-do with sub-items counts as its sub-items, not as one more.
+    var progress: (done: Int, total: Int) {
+        reduce((0, 0)) { sum, todo in
+            let size = Swift.max(todo.items.count, 1)
+            return (sum.0 + (todo.done ? size : todo.doneItems), sum.1 + size)
+        }
+    }
 
     /// The rows on screen: every open to-do, plus the sub-items of the current
     /// one and of those the user opened.
@@ -44,7 +54,15 @@ extension [Todo] {
                 change(&self[index])
                 return true
             }
-            if self[index].items.update(id, change) { return true }
+            let ticked = self[index].doneItems
+            if self[index].items.update(id, change) {
+                if self[index].doneItems < ticked {
+                    self[index].done = false
+                } else if self[index].doneItems > ticked, self[index].items.allSatisfy(\.done) {
+                    self[index].done = true
+                }
+                return true
+            }
         }
         return false
     }
@@ -128,6 +146,17 @@ func todoSelfTest() {
     todos.update(id("migrate", todos)) { $0.done = true }
     todos.step(id("review", todos), by: -1)
     precondition(outline(todos) == "ship -review -migrate demo passport", "a sub-item moves past a ticked one")
+
+    var finished = todos
+    finished.update(id("review", finished)) { $0.done = true }
+    precondition(outline(finished) == "demo -video passport", "ticking the last open sub-item ticks its to-do")
+    finished.update(id("ship", finished)) { $0.done = false }
+    finished.rename(id("review", finished), to: "check")
+    precondition(outline(finished) == "ship -check -migrate demo passport", "an unticked to-do stays open when a sub-item is renamed")
+    finished.update(id("ship", finished)) { $0.done = true }
+    finished.update(id("check", finished)) { $0.done = false }
+    precondition(outline(finished) == "ship -check -migrate demo passport", "unticking a sub-item unticks its to-do")
+
     todos.remove(id("review", todos))
     precondition(outline(todos) == "ship -migrate demo passport", "a sub-item can be deleted")
 
@@ -135,6 +164,11 @@ func todoSelfTest() {
     precondition(renamed.rename(id("migrate", renamed), to: " move data "), "a sub-item can be renamed")
     precondition(!renamed.rename(id("demo", renamed), to: "  "), "a blank name is refused")
     precondition(outline(renamed) == "ship -move data demo passport", "and the old name stays")
+
+    precondition(todos.progress == (1, 3), "a to-do counts as its sub-items, or as one without them")
+    var further = todos
+    further.update(id("demo", further)) { $0.done = true }
+    precondition(further.progress == (2, 3), "a ticked to-do counts all its sub-items as done")
 
     func dropped(_ text: String, below: String?, nested: Bool, open: Set<String> = []) -> String {
         var copy = todos

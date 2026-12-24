@@ -262,9 +262,11 @@ while an agent waits on you.
 - The to-do list under Leon shows the current task with its sub-items, then
   the next ones. Drag a row up or down to reorder it, right to make it a
   sub-item, or left to take it out. Click a waiting task to see its
-  sub-items. Double-click to rename. Right-click to delete. The list is saved
-  on this Mac. It scrolls when messages need the room, and hides when you
-  minimize Leon.
+  sub-items. Ticking the last open sub-item ticks its task too, and unticking
+  one unticks it. Double-click to rename. Right-click to delete. The ring at
+  the bottom shows how much of the whole list is done, sub-items included.
+  The list is saved on this Mac. It scrolls when messages need the room, and
+  hides when you minimize Leon.
 - Right-click **Keep Mac awake** to keep the screen on and the Mac awake,
   like `caffeinate -d`.
   A coffee cup on Leon shows it is on. Click the cup to turn it off. It turns
