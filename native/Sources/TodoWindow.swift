@@ -213,8 +213,10 @@ struct TodoRow: View {
         .padding(.leading, line.parent == nil ? 0 : 23)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
-        .onTapGesture(count: 2) { renaming = true }
-        .onTapGesture { if !isCurrent, !todo.items.isEmpty { toggleOpen() } }
+        .onTapGesture {
+            model.onSecondClick = { renaming = true }
+            if !isCurrent, !todo.items.isEmpty { toggleOpen() }
+        }
         .contextMenu {
             Button("Rename") { renaming = true }
             if line.parent == nil { Button("Add a sub-item") { addSubItem() } }

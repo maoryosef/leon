@@ -58,6 +58,11 @@ final class AvatarModel: ObservableObject {
     var onOpenCleanup: (() -> Void)?
     var onShowFocus: (() -> Void)?
     var onType: (() -> Void)?
+    /// What the second click of a double-click does. SwiftUI's double-tap
+    /// gesture would hold back every click in the row, its buttons included,
+    /// until the time for a second one has passed. The rows can move after the
+    /// first click, so the second one belongs to the row that set this.
+    var onSecondClick: (() -> Void)?
     var onDrag: ((_ translation: CGSize, _ ended: Bool) -> Void)?
     var onHitRegionsChange: (() -> Void)?
     var hitRegions: [String: CGRect] = [:] {
@@ -473,9 +478,15 @@ final class Poller {
 }
 
 final class AvatarPanel: NSPanel {
+    var model: AvatarModel?
+
     override var canBecomeKey: Bool { true }
 
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, let onSecondClick = model?.onSecondClick {
+            model?.onSecondClick = nil
+            if event.clickCount == 2 { return onSecondClick() }
+        }
         if event.type == .leftMouseDown, contentView?.hitTest(event.locationInWindow)?.needsPanelToBecomeKey != true {
             makeFirstResponder(nil)
         }
@@ -500,7 +511,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let cleanup = CleanupModel()
     private var cleanupWindow: NSWindow?
     private var api: ApiServer?
-    private var panel: NSPanel!
+    private var panel: AvatarPanel!
     private var dragging = PanelDrag()
     private var focusDock: FocusDock?
 
@@ -511,6 +522,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
+        panel.model = model
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.level = .statusBar
